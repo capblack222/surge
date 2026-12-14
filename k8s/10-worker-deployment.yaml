@@ -1,0 +1,36 @@
+# ${IMAGE}, ${QUEUE_URL} and ${AWS_REGION} are filled in by scripts/05-deploy.sh.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sqs-worker
+  namespace: orders
+  labels:
+    app: sqs-worker
+spec:
+  replicas: 1   # KEDA/HPA takes over once the ScaledObject exists
+  selector:
+    matchLabels:
+      app: sqs-worker
+  template:
+    metadata:
+      labels:
+        app: sqs-worker
+    spec:
+      serviceAccountName: sqs-worker   # created by eksctl in scripts/03-iam.sh, carries the IAM role
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: worker
+          image: ${IMAGE}
+          env:
+            - name: QUEUE_URL
+              value: ${QUEUE_URL}
+            - name: AWS_REGION
+              value: ${AWS_REGION}
+            - name: PROCESS_SECONDS
+              value: "2"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi

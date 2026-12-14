@@ -1,0 +1,18 @@
+# Rendered with envsubst by scripts/02-cluster.sh.
+# Add a "version:" line under metadata to pin the Kubernetes version; otherwise eksctl uses its default.
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: ${CLUSTER}
+  region: ${AWS_REGION}
+
+iam:
+  withOIDC: true   # needed so pods can assume IAM roles (IRSA)
+
+managedNodeGroups:
+  - name: ng-workers
+    instanceType: t3.medium
+    desiredCapacity: 2
+    minSize: 2
+    maxSize: 2

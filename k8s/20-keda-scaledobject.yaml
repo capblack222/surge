@@ -1,0 +1,29 @@
+# TriggerAuthentication tells KEDA to use the IAM role on the worker's service account when it reads queue depth.
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: aws-pod-identity
+  namespace: orders
+spec:
+  podIdentity:
+    provider: aws
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: sqs-worker-scaler
+  namespace: orders
+spec:
+  scaleTargetRef:
+    name: sqs-worker
+  minReplicaCount: 1
+  maxReplicaCount: 10
+  pollingInterval: 15
+  triggers:
+    - type: aws-sqs-queue
+      authenticationRef:
+        name: aws-pod-identity
+      metadata:
+        queueURL: ${QUEUE_URL}
+        queueLength: "5"        # target messages per pod: desired replicas = ceil(queue depth / 5)
+        awsRegion: ${AWS_REGION}
